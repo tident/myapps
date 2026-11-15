@@ -217,7 +217,7 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
 
         {/* Footer Sidebar */}
         <div className={`border-t border-slate-200 p-4 text-xs text-slate-400 ${isCollapsed ? "text-center" : ""}`}>
-          {isCollapsed ? "v15.50" : "Version 15.50"}
+          {isCollapsed ? `v${process.env.NEXT_PUBLIC_APP_VERSION}` : `Version ${process.env.NEXT_PUBLIC_APP_VERSION}`}
         </div>
       </aside>
     </>

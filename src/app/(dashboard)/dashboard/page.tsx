@@ -14,7 +14,7 @@ export default function DashboardPage() {
       <div>
         <h2 className="text-xl font-bold text-slate-800 mb-4 flex items-center">
           <span className="flex h-3 w-3 rounded-full bg-green-500 mr-3 animate-pulse"></span>
-          What's New (Version-15.20)
+          What's New (Version-{process.env.NEXT_PUBLIC_APP_VERSION})
         </h2>
         
         {/* INFO ALERT (TAMBAHAN BARU) */}
@@ -94,11 +94,7 @@ export default function DashboardPage() {
 
         </div>
       </div>
-      
-      {/* FOOTER INFO */}
-      <div className="mt-8 border-t border-slate-200 pt-6 text-center text-sm text-slate-400">
-        Piw Project v13.0.0 &copy; 2026. Dibuat dengan menggunakan Next.js & Google Apps Script.
-      </div>
+    
 
     </div>
   );

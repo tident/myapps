@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import DashboardShell from "@/app/components/DashboardShell";
 
+
 export const instant = false;
 
 export default async function DashboardLayout({
