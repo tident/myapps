@@ -112,6 +112,7 @@ export default function InvoiceDetailPage() {
 
   const renderPage = (pageIndex: number, pageItems: InvoiceItem[], isLastPage: boolean) => {
     const isFirstPage = pageIndex === 0;
+    const shippingCost = Number(invoice?.shipping_cost) || 0;
 
     return (
       <div 
@@ -131,58 +132,49 @@ export default function InvoiceDetailPage() {
           marginBottom: "20px" 
         }}
       >
-        <div style={{ flex: 1 }}>
+        <div style={{ flex: 1, position: "relative" }}>
           {isFirstPage ? (
             <>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "20px", position: "relative" }}>
-                <div>
-                  <div style={{ position: "absolute", top: "-25px", left: "-20px" }}>
-                    <img src="/rasarasalogo.png" alt="Logo" style={{ width: "200px", height: "auto" }} />
-                  </div>
-                </div>
+              {/* LOGO DI KANAN ATAS (ABSOLUTE) */}
+              <div style={{ position: "absolute", top: "-40px", right: "-40px" }}>
+                <img src="/rasarasalogo.png" alt="Logo" style={{ width: "200px", height: "auto" }} />
+              </div>
 
-                <div style={{ textAlign: "right" }}>
-                  <h1 style={{ fontSize: "26px", fontWeight: "900", margin: "0 0 4px 0", letterSpacing: "1px" }}>
-                    <span style={{ color: "#2b39b0" }}>RASARASA </span>
-                    <span style={{ color: "#e88bb9" }}>BYRANIA</span>
-                  </h1>
-                  
-                  <div style={{ fontSize: "13px", fontWeight: "600", marginBottom: "10px", color: "#000000" }}>
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "6px", marginBottom: "4px" }}>
-                      <img src="/logoig.png" alt="IG" style={{ width: "15px", height: "15px", display: "block"}} />
-                      <span>{settings?.ig_handle || "@rasarasabyrania"}</span>
-                    </div>
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "6px" }}>
-                      <img src="/logowa.png" alt="WA" style={{ width: "15px", height: "15px", display: "block" }} />
-                      <span>{settings?.wa_number || "08170765594"}</span>
-                    </div>
+              {/* KONTEN KIRI (KONTAK & REKENING) */}
+              <div style={{ width: "50%", marginTop: "10px" }}>
+                  <div style={{ fontSize: "16px", fontWeight: "600" }}>{settings?.bank || "BCA"}</div>
+                  <div style={{ fontWeight: "600", fontSize: "15px" }}>{settings?.account_number || "5271385456"}</div>
+                  <div style={{ fontWeight: "600", }}>{settings?.account_name || "Rania Kemala Ayu"}</div>
+                   <div style={{ fontSize: "13px", fontWeight: "600", marginBottom: "15px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "4px" }}>
+                    <img src="/logoig.png" alt="IG" style={{ width: "15px", height: "15px", display: "block", transform: "translateY(2px)" }} />
+                    <span>{settings?.ig_handle || "@rasarasabyrania"}</span>
                   </div>
-
-                  <div>
-                    <h2 style={{ fontSize: "32px", fontWeight: "900", margin: 0, letterSpacing: "2px", lineHeight: "1" }}>INVOICE</h2>
-                    <p style={{ fontSize: "23px", fontWeight: "900", margin: "2px 0 0 0" }}>#{invoice?.invoice_number.replace("#", "")}</p>
+                  <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                    <img src="/logowa.png" alt="WA" style={{ width: "15px", height: "15px", display: "block", transform: "translateY(2px)" }} />
+                    <span>{settings?.wa_number || "08170765594"}</span>
                   </div>
                 </div>
               </div>
 
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: "15px" }}>
+              {/* BARIS SEJAJAR: Bill To & Invoice */}
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: "25px" }}>
                 <div style={{ fontSize: "14px", fontWeight: "700" }}>
-                  <div style={{ display: "flex", marginBottom: "4px", alignItems: "center" }}>
-                    <span style={{ width: "110px", fontWeight: "900", letterSpacing: "1px" }}>BILLED TO</span>
+                  <div style={{ display: "flex", marginBottom: "6px", alignItems: "center" }}>
+                    <span style={{ width: "80px", fontWeight: "900", letterSpacing: "1px" }}>BILL TO</span>
                     <span style={{ width: "16px" }}>:</span>
                     <span>{invoice?.billed_to}</span>
                   </div>
                   <div style={{ display: "flex", alignItems: "center" }}>
-                    <span style={{ width: "110px", fontWeight: "900", letterSpacing: "1px" }}>DATE</span>
+                    <span style={{ width: "80px", fontWeight: "900", letterSpacing: "1px" }}>DATE</span>
                     <span style={{ width: "16px" }}>:</span>
                     <span>{formatDate(invoice?.date || "")}</span>
                   </div>
                 </div>
 
-                <div style={{ textAlign: "right", fontSize: "14px", fontWeight: "500", lineHeight: "1.3" }}>
-                  <div style={{ fontSize: "16px", fontWeight: "600" }}>{settings?.bank || "BCA"}</div>
-                  <div style={{ fontWeight: "600", fontSize: "15px" }}>{settings?.account_number || "5271385456"}</div>
-                  <div style={{ fontWeight: "500" }}>{settings?.account_name || "Rania Kemala Ayu"}</div>
+                <div style={{ textAlign: "right" }}>
+                  <h2 style={{ fontSize: "32px", fontWeight: "900", margin: 0, letterSpacing: "2px", lineHeight: "1" }}>INVOICE</h2>
+                  <p style={{ fontSize: "23px", fontWeight: "900", margin: "2px 0 0 0" }}>#{invoice?.invoice_number.replace("#", "")}</p>
                 </div>
               </div>
             </>
@@ -190,6 +182,7 @@ export default function InvoiceDetailPage() {
              <div style={{ height: "25px" }}></div>
           )}
 
+          {/* TABEL ITEM */}
           <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: "10px", tableLayout: "fixed" }}>
             <thead>
               <tr style={{ borderTop: "2px solid #000000", borderBottom: "3px solid #000000" }}>
@@ -214,22 +207,20 @@ export default function InvoiceDetailPage() {
           {isLastPage && (
             <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", marginTop: "12px" }}>
               <div style={{ width: "280px" }}>
-                
-                {/* Ongkir (Hanya muncul jika > 0) */}
-                {Number(invoice?.shipping_cost) > 0 && (
-                  <div style={{ display: "flex", justifyContent: "space-between", paddingBottom: "6px", fontSize: "13px", color: "#4b5563", fontWeight: "400" }}>
-                    <span>Ongkir</span>
-                    <span>{formatRupiah(Number(invoice?.shipping_cost))}</span>
-                  </div>
-                )}
 
                 <div style={{ display: "flex", justifyContent: "space-between", paddingBottom: "6px", fontSize: "13px", color: "#4b5563", fontWeight: "400" }}>
-                  <span>Sub-Total</span>
+                  <span>Subtotal</span>
                   <span>{formatRupiah(Number(invoice?.sub_total))}</span>
                 </div>
+                {shippingCost > 0 && (
+                  <div style={{ display: "flex", justifyContent: "space-between", paddingBottom: "6px", fontSize: "13px", color: "#4b5563", fontWeight: "400" }}>
+                    <span>Ongkir</span>
+                    <span>{formatRupiah(shippingCost)}</span>
+                  </div>
+                )}
                 <div style={{ display: "flex", justifyContent: "space-between", borderTop: "2px solid #000000", paddingTop: "6px" }}>
                   <span style={{ fontSize: "16px", fontWeight: "900", letterSpacing: "1px" }}>TOTAL</span>
-                  <span style={{ fontSize: "16px", fontWeight: "900" }}>{formatRupiah(Number(invoice?.sub_total) + Number(invoice?.shipping_cost || 0))}</span>
+                  <span style={{ fontSize: "16px", fontWeight: "900" }}>{formatRupiah(Number(invoice?.sub_total) + shippingCost)}</span>
                 </div>
               </div>
             </div>
@@ -261,59 +252,53 @@ export default function InvoiceDetailPage() {
       for (let i = 0; i < pages.length; i++) {
         const pageItems = pages[i];
         const isLastPage = i === pages.length - 1;
+        const shippingCost = Number(invoice.shipping_cost) || 0;
         
         const tempDiv = document.createElement("div");
         tempDiv.style.width = "800px";
         
         const htmlString = `
           <div style="width: 800px; height: 1000px; padding: 40px 50px; background-color: #ffffff; position: relative; box-sizing: border-box; font-family: 'Inter', 'Montserrat', sans-serif; color: #000000; display: flex; flex-direction: column;">
-            <div style="flex: 1;">
+            <div style="flex: 1; position: relative;">
               ${i === 0 ? `
-                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; position: relative;">
-                  <div>
-                    <div style="position: absolute; top: -25px; left: -20px;">
-                      <img src="/rasarasalogo.png" style="width: 200px; height: auto;" />
+                <!-- LOGO DI KANAN ATAS (ABSOLUTE) -->
+                <div style="position: absolute; top: -40px; right: -40px;">
+                  <img src="/rasarasalogo.png" style="width: 200px; height: auto;" />
+                </div>
+
+                <!-- KONTEN KIRI -->
+                <div style="width: 50%; margin-top: 10px;">
+                    <div style="font-size: 16px; font-weight: 600;">${settings?.bank || "BCA"}</div>
+                    <div style="font-weight: 600; font-size: 15px;">${settings?.account_number || "5271385456"}</div>
+                    <div style="font-weight: 600;">${settings?.account_name || "Rania Kemala Ayu"}</div>
+                  <div style="font-size: 13px; font-weight: 600; margin-bottom: 15px;">
+                    <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
+                      <img src="/logoig.png" style="width: 15px; height: 15px; display: block; transform: translateY(8px);" />
+                      <span>${settings?.ig_handle || "@rasarasabyrania" }</span>
                     </div>
-                  </div>
-                  <div style="text-align: right;">
-                    <h1 style="font-size: 26px; font-weight: 900; margin: 0 0 4px 0; letter-spacing: 1px;">
-                      <span style="color: #2b39b0;">RASARASA </span>
-                      <span style="color: #e88bb9;">BYRANIA</span>
-                    </h1>
-                    <div style="font-size: 13px; font-weight: 600; margin-bottom: 10px; color: #000000;">
-                      <div style="display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin-bottom: 10px;">
-                        <img src="/logoig.png" style="width: 15px; height: 15px; display: block; margin-bottom: -18px;" />
-                        <span>${settings?.ig_handle || "@rasarasabyrania" }</span>
-                      </div>
-                      <div style="display: flex; align-items: center; justify-content: flex-end; gap: 6px;">
-                        <img src="/logowa.png" style="width: 15px; height: 15px; display: block; margin-bottom: -13px;" />
-                        <span>${settings?.wa_number || "08170765594"}</span>
-                      </div>
-                    </div>
-                    <div>
-                      <h2 style="font-size: 32px; font-weight: 900; margin: 0; letter-spacing: 2px; line-height: 1;">INVOICE</h2>
-                      <p style="font-size: 22px; font-weight: 900; margin: 2px 0 0 0;">#${invoice.invoice_number.replace("#", "")}</p>
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                      <img src="/logowa.png" style="width: 15px; height: 15px; display: block; transform: translateY(8px);" />
+                      <span>${settings?.wa_number || "08170765594"}</span>
                     </div>
                   </div>
                 </div>
 
-                <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 15px;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 25px;">
                   <div style="font-size: 14px; font-weight: 700;">
-                    <div style="display: flex; margin-bottom: 4px; align-items: center;">
-                      <span style="width: 110px; font-weight: 900; letter-spacing: 1px;">BILLED TO</span>
+                    <div style="display: flex; margin-bottom: 6px; align-items: center;">
+                      <span style="width: 80px; font-weight: 900; letter-spacing: 1px;">BILL TO</span>
                       <span style="width: 16px;">:</span>
                       <span>${invoice.billed_to}</span>
                     </div>
                     <div style="display: flex; align-items: center;">
-                      <span style="width: 110px; font-weight: 900; letter-spacing: 1px;">DATE</span>
+                      <span style="width: 80px; font-weight: 900; letter-spacing: 1px;">DATE</span>
                       <span style="width: 16px;">:</span>
                       <span>${formatDate(invoice.date)}</span>
                     </div>
                   </div>
-                  <div style="text-align: right; font-size: 14px; font-weight: 500; line-height: 1.3;">
-                    <div style="font-size: 16px; font-weight: 600;">${settings?.bank || "BCA"}</div>
-                    <div style="font-weight: 600; font-size: 15px;">${settings?.account_number || "5271385456"}</div>
-                    <div style="font-weight: 500;">${settings?.account_name || "Rania Kemala Ayu"}</div>
+                  <div style="text-align: right;">
+                    <h2 style="font-size: 32px; font-weight: 900; margin: 0; letter-spacing: 2px; line-height: 1;">INVOICE</h2>
+                    <p style="font-size: 22px; font-weight: 900; margin: 2px 0 0 0;">#${invoice.invoice_number.replace("#", "")}</p>
                   </div>
                 </div>
               ` : '<div style="height: 25px;"></div>'}
@@ -343,20 +328,20 @@ export default function InvoiceDetailPage() {
                 <div style="display: flex; flex-direction: column; align-items: flex-end; margin-top: 12px;">
                   <div style="width: 280px; margin-left: auto;">
                     
-                    ${Number(invoice.shipping_cost) > 0 ? `
-                      <div style="display: flex; justify-content: space-between; padding-bottom: 6px; font-size: 13px; color: #4b5563; font-weight: 400;">
-                        <span>Ongkir</span>
-                        <span>${formatRupiah(Number(invoice.shipping_cost))}</span>
-                      </div>
-                    ` : ''}
 
                     <div style="display: flex; justify-content: space-between; padding-bottom: 6px; font-size: 13px; color: #4b5563; font-weight: 400;">
-                      <span>Sub-Total</span>
+                      <span>Subtotal</span>
                       <span>${formatRupiah(Number(invoice.sub_total))}</span>
                     </div>
+                    ${shippingCost > 0 ? `
+                      <div style="display: flex; justify-content: space-between; padding-bottom: 6px; font-size: 13px; color: #4b5563; font-weight: 400;">
+                        <span>Ongkir</span>
+                        <span>${formatRupiah(shippingCost)}</span>
+                      </div>
+                    ` : ''}
                     <div style="display: flex; justify-content: space-between; border-top: 2px solid #000000; padding-top: 6px;">
                       <span style="font-size: 16px; font-weight: 900; letter-spacing: 1px;">TOTAL</span>
-                      <span style="font-size: 16px; font-weight: 900;">${formatRupiah(Number(invoice.total_amount))}</span>
+                      <span style="font-size: 16px; font-weight: 900;">${formatRupiah(Number(invoice.sub_total) + shippingCost)}</span>
                     </div>
                   </div>
                 </div>
