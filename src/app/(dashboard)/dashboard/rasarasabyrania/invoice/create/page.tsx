@@ -13,7 +13,7 @@ type InvoiceRow = {
   item_code: string;
   item_name: string;
   price: number;
-  quantity: number;
+  quantity: number | string; // <-- Ubah agar bisa menerima string kosong saat dihapus
   amount: number;
 };
 
@@ -26,7 +26,7 @@ export default function CreateInvoicePage() {
   const [billedTo, setBilledTo] = useState("");
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [invoiceRows, setInvoiceRows] = useState<InvoiceRow[]>([]);
-  const [shippingCost, setShippingCost] = useState(""); // State untuk Ongkir
+  const [shippingCost, setShippingCost] = useState("");
   
   const [isSaving, setIsSaving] = useState(false);
   const [toast, setToast] = useState<{ type: "success" | "error"; message: string } | null>(null);
@@ -97,27 +97,47 @@ export default function CreateInvoicePage() {
 
   function handleItemSelect(index: number, selectedItem: Item) {
     const newRows = [...invoiceRows];
+    const qty = Number(newRows[index].quantity) || 1;
     newRows[index] = {
       ...newRows[index],
       item_code: selectedItem.item_code,
       item_name: selectedItem.item_name,
       price: Number(selectedItem.price),
-      amount: Number(selectedItem.price) * newRows[index].quantity,
+      amount: Number(selectedItem.price) * qty,
     };
     setInvoiceRows(newRows);
     setActiveDropdownIndex(null);
     setSearchItemText("");
   }
 
-  function handleQuantityChange(index: number, qty: number) {
+  // --- FUNGSI QUANTITY YANG DIPERBAIKI ---
+  function handleQuantityChange(index: number, val: string) {
     const newRows = [...invoiceRows];
-    const validQty = qty < 1 ? 1 : qty;
-    newRows[index] = {
-      ...newRows[index],
-      quantity: validQty,
-      amount: newRows[index].price * validQty,
-    };
+    
+    // Biarkan kosong jika user menghapus angka
+    if (val === "") {
+      newRows[index].quantity = "";
+      newRows[index].amount = 0;
+    } else {
+      // Parse angka, pastikan tidak negatif
+      const parsedVal = parseInt(val, 10);
+      if (!isNaN(parsedVal) && parsedVal >= 0) {
+        newRows[index].quantity = parsedVal;
+        newRows[index].amount = newRows[index].price * parsedVal;
+      }
+    }
+    
     setInvoiceRows(newRows);
+  }
+
+  // Saat input kehilangan fokus (blur), kembalikan ke 1 jika kosong
+  function handleQuantityBlur(index: number) {
+    const newRows = [...invoiceRows];
+    if (newRows[index].quantity === "" || Number(newRows[index].quantity) === 0) {
+      newRows[index].quantity = 1;
+      newRows[index].amount = newRows[index].price;
+      setInvoiceRows(newRows);
+    }
   }
 
   const filteredMasterItems = masterItems.filter((item) =>
@@ -125,7 +145,7 @@ export default function CreateInvoicePage() {
     item.item_code.toLowerCase().includes(searchItemText.toLowerCase())
   );
 
-  // KALKULASI TOTAL (SubTotal + Ongkir)
+  // Kalkulasi Total
   const subTotal = invoiceRows.reduce((sum, row) => sum + row.amount, 0);
   const parsedShippingCost = parseFloat(shippingCost) || 0;
   const totalAmount = subTotal + parsedShippingCost;
@@ -140,9 +160,17 @@ export default function CreateInvoicePage() {
       showToast("error", "Tambahkan minimal 1 item!");
       return;
     }
+    
+    // Validasi: cek apakah ada baris yang belum dipilih item atau qty 0
     const hasEmptyRow = invoiceRows.some((row) => !row.item_code);
     if (hasEmptyRow) {
       showToast("error", "Ada baris yang belum dipilih itemnya!");
+      return;
+    }
+
+    const hasZeroQty = invoiceRows.some((row) => Number(row.quantity) === 0 || row.quantity === "");
+    if (hasZeroQty) {
+      showToast("error", "Quantity tidak boleh kosong atau 0!");
       return;
     }
 
@@ -151,14 +179,20 @@ export default function CreateInvoicePage() {
       const backendUrl = process.env.NEXT_PUBLIC_APPS_SCRIPT_URL;
       if (!backendUrl) throw new Error("URL backend tidak ditemukan.");
 
+      // Pastikan quantity dikirim sebagai angka, bukan string kosong
+      const cleanedRows = invoiceRows.map(row => ({
+        ...row,
+        quantity: Number(row.quantity) || 1
+      }));
+
       const bodyData = new URLSearchParams();
       bodyData.append("action", "addInvoice");
       bodyData.append("billed_to", billedTo);
       bodyData.append("date", date);
       bodyData.append("sub_total", subTotal.toString());
       bodyData.append("total_amount", totalAmount.toString());
-      bodyData.append("items_json", JSON.stringify(invoiceRows));
-      bodyData.append("shipping_cost", parsedShippingCost.toString()); // Kirim Ongkir
+      bodyData.append("items_json", JSON.stringify(cleanedRows));
+      bodyData.append("shipping_cost", parsedShippingCost.toString());
 
       const response = await fetch(backendUrl, {
         method: "POST",
@@ -232,6 +266,7 @@ export default function CreateInvoicePage() {
           <div className="space-y-3">
             {invoiceRows.map((row, index) => (
               <div key={index} className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:flex-row sm:items-start">
+                
                 <div className="flex-1 relative" ref={activeDropdownIndex === index ? dropdownRef : null}>
                   <label className="mb-1 block text-xs font-medium text-slate-500 sm:hidden">Pilih Item</label>
                   <div 
@@ -296,7 +331,8 @@ export default function CreateInvoicePage() {
                     type="number"
                     min="1"
                     value={row.quantity}
-                    onChange={(e) => handleQuantityChange(index, parseInt(e.target.value) || 1)}
+                    onChange={(e) => handleQuantityChange(index, e.target.value)}
+                    onBlur={() => handleQuantityBlur(index)}
                     className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-indigo-500"
                   />
                 </div>
@@ -334,10 +370,7 @@ export default function CreateInvoicePage() {
           </button>
         </div>
 
-        {/* SECTION TOTAL & ONGKIR */}
         <div className="flex flex-col items-end space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-          
-          {/* INPUT ONGKIR */}
           <div className="flex w-full items-center justify-between border-b border-slate-200 pb-2 sm:w-64">
             <span className="text-sm text-slate-500">Ongkir (Rp)</span>
             <input

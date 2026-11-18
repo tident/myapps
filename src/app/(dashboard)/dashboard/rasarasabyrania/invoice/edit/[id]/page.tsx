@@ -13,7 +13,7 @@ type InvoiceRow = {
   item_code: string;
   item_name: string;
   price: number;
-  quantity: number;
+  quantity: number | string; // <-- Diubah agar bisa menerima string kosong
   amount: number;
 };
 
@@ -29,7 +29,7 @@ export default function EditInvoicePage() {
   const [billedTo, setBilledTo] = useState("");
   const [date, setDate] = useState("");
   const [invoiceRows, setInvoiceRows] = useState<InvoiceRow[]>([]);
-  const [shippingCost, setShippingCost] = useState(""); // State Ongkir
+  const [shippingCost, setShippingCost] = useState("");
   
   const [isSaving, setIsSaving] = useState(false);
   const [toast, setToast] = useState<{ type: "success" | "error"; message: string } | null>(null);
@@ -100,11 +100,17 @@ export default function EditInvoicePage() {
         
         if (found) {
           setBilledTo(found[2]);
-          // Ubah format date menjadi YYYY-MM-DD agar bisa dibaca input type="date"
           const d = new Date(found[3]);
           setDate(isNaN(d.getTime()) ? "" : d.toISOString().split("T")[0]);
-          setInvoiceRows(JSON.parse(found[6]));
-          setShippingCost(String(found[10] || "0")); // Ambil Ongkir dari index 10
+          
+          // Parse items dan pastikan quantity-nya adalah number
+          const parsedItems = JSON.parse(found[6]).map((item: any) => ({
+            ...item,
+            quantity: Number(item.quantity) || 1
+          }));
+          setInvoiceRows(parsedItems);
+          
+          setShippingCost((found[10] || "0").toString());
         }
       }
     } catch (error) {
@@ -129,27 +135,44 @@ export default function EditInvoicePage() {
 
   function handleItemSelect(index: number, selectedItem: Item) {
     const newRows = [...invoiceRows];
+    const qty = Number(newRows[index].quantity) || 1;
     newRows[index] = {
       ...newRows[index],
       item_code: selectedItem.item_code,
       item_name: selectedItem.item_name,
       price: Number(selectedItem.price),
-      amount: Number(selectedItem.price) * newRows[index].quantity,
+      amount: Number(selectedItem.price) * qty,
     };
     setInvoiceRows(newRows);
     setActiveDropdownIndex(null);
     setSearchItemText("");
   }
 
-  function handleQuantityChange(index: number, qty: number) {
+  // --- FUNGSI QUANTITY YANG DIPERBAIKI ---
+  function handleQuantityChange(index: number, val: string) {
     const newRows = [...invoiceRows];
-    const validQty = qty < 1 ? 1 : qty;
-    newRows[index] = {
-      ...newRows[index],
-      quantity: validQty,
-      amount: newRows[index].price * validQty,
-    };
+    
+    if (val === "") {
+      newRows[index].quantity = "";
+      newRows[index].amount = 0;
+    } else {
+      const parsedVal = parseInt(val, 10);
+      if (!isNaN(parsedVal) && parsedVal >= 0) {
+        newRows[index].quantity = parsedVal;
+        newRows[index].amount = newRows[index].price * parsedVal;
+      }
+    }
+    
     setInvoiceRows(newRows);
+  }
+
+  function handleQuantityBlur(index: number) {
+    const newRows = [...invoiceRows];
+    if (newRows[index].quantity === "" || Number(newRows[index].quantity) === 0) {
+      newRows[index].quantity = 1;
+      newRows[index].amount = newRows[index].price;
+      setInvoiceRows(newRows);
+    }
   }
 
   const filteredMasterItems = masterItems.filter((item) =>
@@ -157,7 +180,6 @@ export default function EditInvoicePage() {
     item.item_code.toLowerCase().includes(searchItemText.toLowerCase())
   );
 
-  // KALKULASI TOTAL (SubTotal + Ongkir)
   const subTotal = invoiceRows.reduce((sum, row) => sum + row.amount, 0);
   const parsedShippingCost = parseFloat(shippingCost) || 0;
   const totalAmount = subTotal + parsedShippingCost;
@@ -178,10 +200,22 @@ export default function EditInvoicePage() {
       return;
     }
 
+    const hasZeroQty = invoiceRows.some((row) => Number(row.quantity) === 0 || row.quantity === "");
+    if (hasZeroQty) {
+      showToast("error", "Quantity tidak boleh kosong atau 0!");
+      return;
+    }
+
     setIsSaving(true);
     try {
       const backendUrl = process.env.NEXT_PUBLIC_APPS_SCRIPT_URL;
       if (!backendUrl) throw new Error("URL backend tidak ditemukan.");
+
+      // Pastikan quantity dikirim sebagai angka
+      const cleanedRows = invoiceRows.map(row => ({
+        ...row,
+        quantity: Number(row.quantity) || 1
+      }));
 
       const bodyData = new URLSearchParams();
       bodyData.append("action", "updateInvoice");
@@ -190,8 +224,8 @@ export default function EditInvoicePage() {
       bodyData.append("date", date);
       bodyData.append("sub_total", subTotal.toString());
       bodyData.append("total_amount", totalAmount.toString());
-      bodyData.append("items_json", JSON.stringify(invoiceRows));
-      bodyData.append("shipping_cost", parsedShippingCost.toString()); // Kirim Ongkir
+      bodyData.append("items_json", JSON.stringify(cleanedRows));
+      bodyData.append("shipping_cost", parsedShippingCost.toString());
 
       const response = await fetch(backendUrl, {
         method: "POST",
@@ -339,7 +373,8 @@ export default function EditInvoicePage() {
                     type="number"
                     min="1"
                     value={row.quantity}
-                    onChange={(e) => handleQuantityChange(index, parseInt(e.target.value) || 1)}
+                    onChange={(e) => handleQuantityChange(index, e.target.value)}
+                    onBlur={() => handleQuantityBlur(index)}
                     className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-indigo-500"
                   />
                 </div>
@@ -377,10 +412,7 @@ export default function EditInvoicePage() {
           </button>
         </div>
 
-        {/* SECTION TOTAL & ONGKIR */}
         <div className="flex flex-col items-end space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-          
-          {/* INPUT ONGKIR */}
           <div className="flex w-full items-center justify-between border-b border-slate-200 pb-2 sm:w-64">
             <span className="text-sm text-slate-500">Ongkir (Rp)</span>
             <input
